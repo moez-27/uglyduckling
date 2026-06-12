@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 
 /**
  * Adds the in-view class once the element is ~15% visible.
- * Respects prefers-reduced-motion automatically via CSS.
+ * If the element is already in the viewport on mount, reveal immediately
+ * so route changes don't briefly show empty content.
+ * Respects prefers-reduced-motion via CSS.
  */
 export function useReveal(threshold = 0.15) {
   const ref = useRef(null);
@@ -11,6 +13,16 @@ export function useReveal(threshold = 0.15) {
   useEffect(() => {
     const el = ref.current;
     if (!el || seen) return undefined;
+
+    // If already visible on mount (e.g. above-the-fold after a route change), reveal now.
+    const rect = el.getBoundingClientRect();
+    const vh = window.innerHeight || document.documentElement.clientHeight;
+    if (rect.top < vh * 0.9 && rect.bottom > 0) {
+      el.classList.add("in-view");
+      setSeen(true);
+      return undefined;
+    }
+
     const io = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
